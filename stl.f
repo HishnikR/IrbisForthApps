@@ -11,13 +11,18 @@
 
 create $ModelName 256 allot
 "Stl2Model" $ModelName S!
+create $ModelFileName 256 allot
 
 1000000 constant maxtriangles
 int triangles
 
+float x
+float y
+float z
+
 create vertex[] maxtriangles 9 * floats allot
 
-proc set-vertex // index, vertexnum, f: x, y. z --
+proc set-vertex // index, vertexnum, f: x, y, z --
    over 9 * over 3 * + 2 + vertex[] swap -th f!
    over 9 * over 3 * + 1 + vertex[] swap -th f!
    3 * swap 9 * + vertex[] swap -th f!
@@ -80,33 +85,124 @@ proc get-normal // index -- f: z, y, x
 
 endproc
 
+
+create s$ 256 allot
+
+: printf s$ swap s+ ;
+: .f s$ swap %d ;
+: f.f s$ %f ;
+: crf s$ 0 FILE.TEXT.WRITELINE " " s$ s! ;
+
 proc save-stl
   triangles if
-  "solid " print $ModelName print cr
+  $ModelName $ModelFileName s! $ModelFileName ".stl" s+
+  $ModelFileName 0 FILE.TEXT.OPENW drop
+  "solid " printf $ModelName printf crf
     triangles 0 do
-      "facet normal " print i get-normal f. f. f. cr
-        "outer loop" print cr
-        "vertex " print
+      "facet normal " printf i get-normal f.f f.f f.f crf
+        "outer loop" printf crf
+        "vertex " printf
           3 0 do
-            vertex[] j 9 * i + -th f@ f.
-          loop cr
-        "vertex " print
+            vertex[] j 9 * i + -th f@ f.f
+          loop crf
+        "vertex " printf
           3 0 do
-            vertex[] j 9 * 3 + i + -th f@ f.
-          loop cr
-        "vertex " print
+            vertex[] j 9 * 3 + i + -th f@ f.f
+          loop crf
+        "vertex " printf
           3 0 do
-            vertex[] j 9 * 6 + i + -th f@ f.
-          loop cr
+            vertex[] j 9 * 6 + i + -th f@ f.f
+          loop crf
 
-        "endloop" print cr
-      "endfacet" print cr
+        "endloop" printf crf
+      "endfacet" printf crf
     loop
-  "endsolid " print $ModelName print cr
+  "endsolid " printf $ModelName printf crf
+  0 FILE.TEXT.CLOSE drop
   then
 endproc
 
+proc goto
+  z f! y f! x f!
+endproc
 
+proc brus
+  local[
+    float dx
+    float dy
+    float dz
+  ]local
+  dz f! dy f! dx f!
+
+  // низ
+  triangles 0 x f@ y f@ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ z f@ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ y f@ dy f@ f+ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ set-vertex
+  triangles 2 x f@ y f@ z f@ set-vertex
+  triangles 1 + to triangles
+
+  // верх
+  triangles 0 x f@ y f@ z f@ dz f@ f+ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ y f@ z f@ dz f@ f+ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  // фронт
+  triangles 0 x f@ y f@ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ z f@ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ y f@ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ y f@ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  // тыл
+  triangles 0 x f@ y f@ dy f@ f+ z f@ set-vertex
+  triangles 1 x f@ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ y f@ dy f@ f+ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ dy f@ f+ z f@ set-vertex
+  triangles 1 + to triangles
+
+  // слева
+  triangles 0 x f@ y f@ z f@ set-vertex
+  triangles 1 x f@ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ y f@ dy f@ f+ z f@ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ y f@ z f@ set-vertex
+  triangles 1 x f@ y f@ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  // справа
+  triangles 0 x f@ dx f@ f+ y f@ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+  triangles 0 x f@ dx f@ f+ y f@ z f@ set-vertex
+  triangles 1 x f@ dx f@ f+ y f@ dy f@ f+ z f@ dz f@ f+ set-vertex
+  triangles 2 x f@ dx f@ f+ y f@ z f@ dz f@ f+ set-vertex
+  triangles 1 + to triangles
+
+endproc
+
+proc test
 0 0 0.0 0.0 0.0 set-vertex
 0 1 1.0 0.0 0.0 set-vertex
 0 2 1.0 0.0 1.0 set-vertex
@@ -127,7 +223,18 @@ endproc
 3 2 1.0 1.0 0.0 set-vertex
 
 4 to triangles
+endproc
 
+0.0 0.0 0.0 goto
+100.0 50.0 5.0 brus
+
+0.0 0.0 5.0 goto
+10.0 50.0 5.0 brus
+
+
+"Export stl.." print
 save-stl
+" ok." print cr
+
 
 
